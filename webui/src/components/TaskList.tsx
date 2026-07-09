@@ -35,6 +35,7 @@ function globalFilterFn(row: any, _columnId: string, filterValue: string) {
     task.due_date ?? '',
     task.closed_dttm ?? '',
     task.task_status != null ? String(task.task_status) : '',
+    String(task.task_priority_id ?? ''),
   ];
   return fields.some(f => f.toLowerCase().includes(search));
 }

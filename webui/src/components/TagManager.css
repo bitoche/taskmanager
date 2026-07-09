@@ -74,6 +74,17 @@
   color: rgba(255, 255, 255, 0.8);
 }
 
+/* Затемнённый тег (когда активен фильтр по другому тегу) */
+.task-tag-dimmed {
+  background: var(--bg-tag-filter) !important;
+  opacity: 0.4;
+  cursor: pointer;
+}
+
+.task-tag-dimmed:hover {
+  opacity: 0.7;
+}
+
 /* Иконки действий */
 .tag-actions {
   display: none;
