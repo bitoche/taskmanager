@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, ExternalLink, AlertCircle, Gauge/*, X*/ } from 'lucide-react';
-import { Task, TaskTag } from '../types';
+import { Task, TaskTag, TaskPriority } from '../types';
 import TaskTags from './TaskTags';
 
 interface Props {
@@ -16,6 +16,7 @@ interface Props {
   dateStr: string;
   highlightedTaskId?: number | null;
   taskTagsMap?: Map<number, TaskTag[]>; // карта тегов задачи
+  allPriorities?: TaskPriority[];
   holiday?: { date: string; isDayOff: boolean } | null; // выходной/праздник
 }
 
@@ -53,11 +54,19 @@ function getOverdueDays(dueDateStr: string | null | undefined): number {
 
 const DayCard: React.FC<Props> = ({ 
   date, tasks, isToday, onAddTask, onEditTask, onMoveTask, onToggleStatus, onGhostClick, dateStr, highlightedTaskId,
-  onRemoveTagFromTask, taskTagsMap, holiday
+  onRemoveTagFromTask, taskTagsMap, allPriorities, holiday
 }) => {
   
   const weekend = holiday?.isDayOff || false;
   const isHoliday = false;
+
+  // Карта приоритетов для быстрого доступа
+  const priorityMap = new Map<number, TaskPriority>();
+  if (allPriorities) {
+    for (const p of allPriorities) {
+      priorityMap.set(p.priority_id, p);
+    }
+  }
 
   const handleCardClick = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest('.task-item')) return;
@@ -141,6 +150,10 @@ const DayCard: React.FC<Props> = ({
             const hasLink = task.link_to_taskmanager && task.link_to_taskmanager.trim() !== '';
             const taskTags = taskTagsMap?.get(task.task_id) || [];
 
+            // Получаем цвет приоритета
+            const priority = task.task_priority_id != null ? priorityMap.get(task.task_priority_id) : null;
+            const priorityColor = priority?.priority_color;
+
             let badge = null;
             if (isActive && overdue > 0) {
               badge = (
@@ -160,6 +173,7 @@ const DayCard: React.FC<Props> = ({
               <div
                 key={task.task_id}
                 className={`task-item ${isCompleted ? 'completed-task' : ''} ${isHighlighted ? 'task-highlight' : ''}`}
+                style={priorityColor ? { borderLeft: `4px solid ${priorityColor}` } as React.CSSProperties : undefined}
                 draggable
                 onDragStart={(e) => handleDragStart(e, task.task_id)}
                 onClick={(e) => {

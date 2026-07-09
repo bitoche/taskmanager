@@ -6,6 +6,7 @@ export interface Task {
   due_date?: string | null;        // YYYY-MM-DD
   closed_dttm?: string | null;     // ISO datetime закрытия
   task_status?: number | null;
+  task_priority_id?: number | null;
 }
 
 export interface CreateTaskDTO {
@@ -14,6 +15,7 @@ export interface CreateTaskDTO {
   link_to_taskmanager?: string | null;
   due_date?: string;
   task_status?: number | null;
+  task_priority_id?: number | null;
 }
 
 export interface UpdateTaskDTO {
@@ -24,6 +26,7 @@ export interface UpdateTaskDTO {
   due_date?: string | null;
   closed_dttm?: string | null;
   task_status?: number | null;
+  task_priority_id?: number | null;
 }
 
 // Комментарии
@@ -59,4 +62,25 @@ export interface CreateTaskTagDTO {
 export interface CreateTaskTagXTaskDTO {
   task_tag_id: number;
   task_id: number;
+}
+
+// Приоритеты
+export interface TaskPriority {
+  priority_id: number;
+  priority_color: string;   // цвет в HEX
+  priority_name: string;
+  priority_sorting_weight: number;
+}
+
+export interface CreatePriorityDTO {
+  priority_color: string;
+  priority_name: string;
+  priority_sorting_weight: number;
+}
+
+export interface UpdatePriorityDTO {
+  priority_id: number;
+  priority_color?: string;
+  priority_name?: string;
+  priority_sorting_weight?: number;
 }

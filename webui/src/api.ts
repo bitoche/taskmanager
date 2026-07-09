@@ -1,4 +1,4 @@
-import { Task, CreateTaskDTO, UpdateTaskDTO, TaskComment, TaskTag, TaskTagXTask } from './types';
+import { Task, CreateTaskDTO, UpdateTaskDTO, TaskComment, TaskTag, TaskTagXTask, TaskPriority, CreatePriorityDTO, UpdatePriorityDTO } from './types';
 
 const API_BASE = '/api';
 
@@ -237,3 +237,49 @@ export async function updateTag(tagId: number, tagText: string, tagColor: string
   if (!res.ok) throw new Error('Failed to update tag');
   logResponse(path, await res.json());
 }
+
+// ========== Приоритеты ==========
+export async function fetchAllPriorities(): Promise<TaskPriority[]> {
+  const path = `${API_BASE}/priority`;
+  logRequest('GET', path);
+  const res = await fetch(path);
+  if (!res.ok) throw new Error('Failed to fetch priorities');
+  const priorities = await res.json();
+  console.log(`[API ←] ${path} received ${priorities.length} priorities`);
+  return priorities;
+}
+
+export async function createPriority(dto: CreatePriorityDTO): Promise<void> {
+  const path = `${API_BASE}/priority`;
+  logRequest('POST', path);
+  logRequest('POST body', JSON.stringify(dto));
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dto),
+  });
+  if (!res.ok) throw new Error('Failed to create priority');
+  logResponse(path, await res.json());
+}
+
+export async function updatePriority(dto: UpdatePriorityDTO): Promise<void> {
+  const path = `${API_BASE}/priority/${dto.priority_id}`;
+  logRequest('PUT', path);
+  logRequest('PUT body', JSON.stringify(dto));
+  const res = await fetch(path, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dto),
+  });
+  if (!res.ok) throw new Error('Failed to update priority');
+  logResponse(path, await res.json());
+}
+
+export async function deletePriority(priorityId: number): Promise<void> {
+  const path = `${API_BASE}/priority/${priorityId}`;
+  logRequest('DELETE', path);
+  const res = await fetch(path, { method: 'DELETE' });
+  if (!res.ok) throw new Error('Failed to delete priority');
+  logResponse(path, await res.json());
+}
+

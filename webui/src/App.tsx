@@ -5,13 +5,15 @@ import {
   fetchAllTags, fetchTaskTagsXTask,
   assignTagToTask, unassignTagFromTask, createTag,
   deleteTagGlobally, updateTag, checkRemoteUpdates,
+  fetchAllPriorities, createPriority, updatePriority, deletePriority,
 } from './api';
-import { Task, CreateTaskDTO, UpdateTaskDTO, TaskTag } from './types';
+import { Task, CreateTaskDTO, UpdateTaskDTO, TaskTag, TaskPriority } from './types';
 import CalendarStrip, { CalendarStripRef } from './components/CalendarStrip';
 import TaskModal from './components/TaskModal';
 import TaskList from './components/TaskList';
 import { ChevronLeft, ChevronRight, Home, Upload, Download, RefreshCw, AlertTriangle, Moon, Sun } from 'lucide-react';
 import TagManager from './components/TagManager';
+import PriorityManager from './components/PriorityManager';
 
 const App: React.FC = () => {
   const calendarRef = useRef<CalendarStripRef>(null);
@@ -52,6 +54,10 @@ const App: React.FC = () => {
   const [allTags, setAllTags] = useState<TaskTag[]>([]);
   const [taskTagsMap, setTaskTagsMap] = useState<Map<number, TaskTag[]>>(new Map());
   const [filterTagId, setFilterTagId] = useState<number | null>(null);
+
+  // === Состояния для приоритетов ===
+  const [allPriorities, setAllPriorities] = useState<TaskPriority[]>([]);
+  const [filterPriorityId, setFilterPriorityId] = useState<number | null>(null);
 
   // === Состояние для toast-ов ===
   type Toast = {
@@ -118,6 +124,7 @@ const App: React.FC = () => {
     await Promise.all([
       refreshTasksForRange(fromStr, toStr),
       loadTagsData(),
+      loadPrioritiesData(),
     ]);
     setHasUnsavedChanges(false);
     setRemoteUpdatesAvailable(false);
@@ -137,6 +144,7 @@ const App: React.FC = () => {
       await Promise.all([
         refreshTasksForRange(fromStr, toStr),
         loadTagsData(),
+        loadPrioritiesData(),
       ]);
     });
     setTimeout(() => setRefreshing(false), 500);
@@ -189,6 +197,15 @@ const App: React.FC = () => {
     }
   }, []);
 
+  const loadPrioritiesData = useCallback(async () => {
+    try {
+      const priorities = await fetchAllPriorities();
+      setAllPriorities(priorities);
+    } catch (err) {
+      console.error('Failed to load priorities data', err);
+    }
+  }, []);
+
   const formatLocalDate = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -209,8 +226,9 @@ const App: React.FC = () => {
     Promise.all([
       loadTasksForRange(fromStr, toStr),
       loadTagsData(),
+      loadPrioritiesData(),
     ]).finally(() => setLoading(false));
-  }, [loadTasksForRange, loadTagsData]);
+  }, [loadTasksForRange, loadTagsData, loadPrioritiesData]);
 
   // === Предупреждение при попытке закрыть/перезагрузить страницу, если есть несохранённые изменения ===
   useEffect(() => {
@@ -340,6 +358,7 @@ const App: React.FC = () => {
         due_date: taskData.due_date ?? undefined,
         closed_dttm: taskData.closed_dttm ?? undefined,
         task_status: taskData.task_status ?? undefined,
+        task_priority_id: taskData.task_priority_id ?? undefined,
       };
       await updateTask(modalState.task.task_id, updateDto);
       setTasks(prev => prev.map(t => t.task_id === modalState.task!.task_id ? { ...t, ...taskData } : t));
@@ -352,6 +371,7 @@ const App: React.FC = () => {
         link_to_taskmanager: taskData.link_to_taskmanager ?? null,
         due_date: taskData.due_date ?? undefined,
         task_status: taskData.task_status ?? null,
+        task_priority_id: taskData.task_priority_id ?? null,
       };
       await createTask(createDto);
       const today = new Date();
@@ -386,6 +406,7 @@ const App: React.FC = () => {
       link_to_taskmanager: taskToUpdate.link_to_taskmanager,
       due_date: newDueDate,
       task_status: taskToUpdate.task_status,
+      task_priority_id: taskToUpdate.task_priority_id ?? null,
     };
     await updateTask(taskId, updateDto);
     setTasks(prev => prev.map(t => t.task_id === taskId ? { ...t, due_date: newDueDate } : t));
@@ -402,6 +423,7 @@ const App: React.FC = () => {
       link_to_taskmanager: taskToUpdate.link_to_taskmanager,
       due_date: taskToUpdate.due_date,
       task_status: newStatus,
+      task_priority_id: taskToUpdate.task_priority_id ?? null,
     };
     await updateTask(taskId, updateDto);
     setTasks(prev => prev.map(t => t.task_id === taskId ? { ...t, task_status: newStatus } : t));
@@ -451,10 +473,32 @@ const App: React.FC = () => {
     setHasUnsavedChanges(true);
   }, [loadTagsData]);
 
+  const handleCreatePriority = useCallback(async (name: string, color: string, weight: number) => {
+    await createPriority({ priority_name: name, priority_color: color, priority_sorting_weight: weight });
+    await loadPrioritiesData();
+    setHasUnsavedChanges(true);
+  }, [loadPrioritiesData]);
+
+  const handleUpdatePriority = useCallback(async (priorityId: number, name: string, color: string, weight: number) => {
+    await updatePriority({ priority_id: priorityId, priority_name: name, priority_color: color, priority_sorting_weight: weight });
+    await loadPrioritiesData();
+    setHasUnsavedChanges(true);
+  }, [loadPrioritiesData]);
+
+  const handleDeletePriority = useCallback(async (priorityId: number) => {
+    await deletePriority(priorityId);
+    await loadPrioritiesData();
+    setHasUnsavedChanges(true);
+  }, [loadPrioritiesData]);
+
   if (loading) return <div className="calendar-main">Загрузка...</div>;
 
-  const filteredTasks = filterTagId
-    ? tasks.filter(task => (taskTagsMap.get(task.task_id) || []).some(tag => tag.task_tag_id === filterTagId))
+  const filteredTasks = filterTagId || filterPriorityId
+    ? tasks.filter(task => {
+        if (filterTagId && !(taskTagsMap.get(task.task_id) || []).some(tag => tag.task_tag_id === filterTagId)) return false;
+        if (filterPriorityId && task.task_priority_id !== filterPriorityId) return false;
+        return true;
+      })
     : tasks;
 
   return (
@@ -486,6 +530,7 @@ const App: React.FC = () => {
           onToggleStatus={handleToggleStatus}
           taskTagsMap={taskTagsMap}
           onRemoveTag={handleRemoveTagFromTask}
+          allPriorities={allPriorities}
           onHolidaysLoadingChange={(loading) => {
             if (loading) {
               addToast('holidays-loading', { type: 'holidays', message: <><RefreshCw size={16} className="spin-icon" /><div className='toast-text'>Загружаем праздники...</div></> });
@@ -501,6 +546,14 @@ const App: React.FC = () => {
           activeFilterTagId={filterTagId}
           onDeleteTagGlobally={deleteTagGlobally}
           onUpdateTag={handleUpdateTag}
+        />
+        <PriorityManager
+          allPriorities={allPriorities}
+          onCreatePriority={handleCreatePriority}
+          onFilterByPriority={setFilterPriorityId}
+          activeFilterPriorityId={filterPriorityId}
+          onDeletePriority={handleDeletePriority}
+          onUpdatePriority={handleUpdatePriority}
         />
         <TaskList
           tasks={filteredTasks}
@@ -526,6 +579,7 @@ const App: React.FC = () => {
           onAssignTag={handleAssignTag}
           onRemoveTag={handleRemoveTagFromTask}
           onCreateTag={handleCreateTag}
+          allPriorities={allPriorities}
         />
       <div className="fixed-buttons">
         <button className={`sync-btn ${saving ? 'sync-btn-loading' : ''}`} onClick={handleSaveToCloud} disabled={saving || loadingCloud || refreshing} title="Сохранить в облако">

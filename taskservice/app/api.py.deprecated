@@ -11,9 +11,6 @@ from pandas import NaT
 import math
 from .src import remote_files_handler
 
-app = Flask(__name__)
-init_db()
-
 # Создаём свой кастомный JSON-провайдер
 class CustomJSONProvider(DefaultJSONProvider):
     def default(self, obj):

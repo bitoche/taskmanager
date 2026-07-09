@@ -363,6 +363,7 @@ body {
   cursor: pointer;
   transition: 0.1s, background 0.3s ease;
   user-select: none;
+  border-left: 4px solid transparent;
 }
 .task-item:hover { background: var(--bg-task-item-hover); }
 .task-title {
