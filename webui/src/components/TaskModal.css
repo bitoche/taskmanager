@@ -19,6 +19,7 @@
   --icon-color: #94a3b8;
   --tag-bg: #f1f5f9;
   --tag-color: #000000;
+  --priority-color: #000000;
   --add-tag-border: #cbd5e1;
   --add-tag-color: #3b82f6;
   --add-tag-hover: #f8fafc;
@@ -61,6 +62,7 @@
   --icon-color: #606070;
   --tag-bg: #3a3a55;
   --tag-color: #000000;
+  --priority-color: #b0b0c0;
   --add-tag-border: #4a4a6a;
   --add-tag-color: #5b7cfa;
   --add-tag-hover: #3a3a55;
@@ -781,3 +783,58 @@
 .expandable-section .form-group {
   margin-bottom: 0;
 }
+
+/* ==================== Блок приоритетов ==================== */
+
+.priority-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.priority-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.priority-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 40px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  background: var(--tag-bg);
+  color: var(--priority-color);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.priority-option:hover {
+  background: var(--tag-option-hover);
+}
+
+.priority-option.selected {
+  border-color: currentColor;
+  background: var(--bg-tag-filter-active);
+  color: white;
+}
+
+.priority-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.priority-none-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+

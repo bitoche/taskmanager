@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Task, TaskComment, TaskTag } from '../types';
+import { Task, TaskComment, TaskTag, TaskPriority } from '../types';
 import { fetchTaskComments, addTaskComment, deleteTaskComment } from '../api';
-import { X, Send, Trash2, Plus, Tag, MessageSquare, FileText, ExternalLink, Calendar, Check, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, Send, Trash2, Plus, Tag, MessageSquare, FileText, ExternalLink, Calendar, Check, Clock, ChevronDown, ChevronUp, Flag } from 'lucide-react';
 import { MarkdownEditor, renderMarkdown } from './MarkdownEditor';
 import './TaskModal.css';
 
@@ -17,11 +17,12 @@ interface Props {
   onAssignTag: (tagId: number) => void;
   onRemoveTag: (tagId: number) => void;
   onCreateTag: (tagText: string, tagColor: string) => Promise<void>;
+  allPriorities?: TaskPriority[];
 }
 
 const TaskModal: React.FC<Props> = ({
   isOpen, task, defaultDate, onSave, onDelete, onClose,
-  allTags, taskTags, onAssignTag, onRemoveTag, onCreateTag
+  allTags, taskTags, onAssignTag, onRemoveTag, onCreateTag, allPriorities
 }) => {
   // Основные поля
   const [title, setTitle] = useState('');
@@ -29,6 +30,7 @@ const TaskModal: React.FC<Props> = ({
   const [dueDate, setDueDate] = useState('');
   const [link, setLink] = useState('');
   const [closedDate, setClosedDate] = useState('');
+  const [taskPriorityId, setTaskPriorityId] = useState<number | null>(null);
 
   // Состояние для раскрытия дополнительных полей
   const [showMore, setShowMore] = useState(false);
@@ -65,6 +67,7 @@ const TaskModal: React.FC<Props> = ({
       setDescription(task.description || '');
       setDueDate(task.due_date ? task.due_date.slice(0, 10) : '');
       setLink(task.link_to_taskmanager || '');
+      setTaskPriorityId(task.task_priority_id ?? null);
       // closed_dttm: преобразуем ISO в datetime-local формат
       if (task.closed_dttm) {
         const dt = new Date(task.closed_dttm);
@@ -92,6 +95,7 @@ const TaskModal: React.FC<Props> = ({
       setDueDate(defaultDate || '');
       setLink('');
       setClosedDate('');
+      setTaskPriorityId(null);
       setShowMore(false);
       originalDataRef.current = { title: '', description: '', dueDate: defaultDate || '', link: '', closedDate: '' };
     }
@@ -106,10 +110,11 @@ const TaskModal: React.FC<Props> = ({
       description !== orig.description ||
       dueDate !== orig.dueDate ||
       link !== orig.link ||
-      closedDate !== orig.closedDate
+      closedDate !== orig.closedDate ||
+      taskPriorityId !== (task?.task_priority_id ?? null)
     );
     hasModalChangesRef.current = changed;
-  }, [title, description, dueDate, link, closedDate]);
+  }, [title, description, dueDate, link, closedDate, taskPriorityId, task]);
 
   // Закрытие селектора тегов при клике вне его области
   useEffect(() => {
@@ -153,6 +158,7 @@ const TaskModal: React.FC<Props> = ({
       due_date: dueDate || null,
       task_status: task?.task_status ?? null,
       closed_dttm: closedDate || null,
+      task_priority_id: taskPriorityId,
     });
     onClose();
   };
@@ -415,6 +421,38 @@ const TaskModal: React.FC<Props> = ({
                       />
                     </div>
                   )}
+                </div>
+              </div>
+            </div>
+
+            {/* Блок приоритетов */}
+            <div className="form-section">
+              <div className="section-title">
+                <Flag size={18} />
+                <span>Приоритет</span>
+              </div>
+              <div className="priority-section">
+                <div className="priority-options">
+                  <button
+                    type="button"
+                    className={`priority-option ${taskPriorityId === null ? 'selected' : ''}`}
+                    onClick={() => setTaskPriorityId(null)}
+                  >
+                    <span className="priority-none-dot" />
+                    Без приоритета
+                  </button>
+                  {allPriorities?.map(p => (
+                    <button
+                      key={p.priority_id}
+                      type="button"
+                      className={`priority-option ${taskPriorityId === p.priority_id ? 'selected' : ''}`}
+                      onClick={() => setTaskPriorityId(p.priority_id)}
+                      title={`Вес: ${p.priority_sorting_weight}`}
+                    >
+                      <span className="priority-dot" style={{ backgroundColor: p.priority_color }} />
+                      {p.priority_name}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>

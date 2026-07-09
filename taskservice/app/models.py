@@ -16,6 +16,7 @@ def init_db():
     task_comment_columns, task_comment_sequences = get_sql_table(TaskComment)
     task_tag_columns, task_tag_sequences = get_sql_table(TaskTag)
     task_tag_x_task_columns, task_tag_x_task_sequences = get_sql_table(TaskTagXTask)
+    task_priority_columns, task_priority_sequences = get_sql_table(TaskPriority)
 
     # Вспомогательная функция для генерации CREATE SEQUENCE
     def make_create_sequence_sql(sequences):
@@ -27,12 +28,14 @@ def init_db():
     task_comment_seq_sql = make_create_sequence_sql(task_comment_sequences)
     task_tag_seq_sql = make_create_sequence_sql(task_tag_sequences)
     task_tag_x_task_seq_sql = make_create_sequence_sql(task_tag_x_task_sequences)
+    task_priority_seq_sql = make_create_sequence_sql(task_priority_sequences)
 
     tasks_columns_sql = ',\n\t'.join(tasks_columns)
     status_columns_sql = ',\n\t'.join(status_columns)
     task_comment_columns_sql = ',\n\t'.join(task_comment_columns)
     task_tag_columns_sql = ',\n\t'.join(task_tag_columns)
     task_tag_x_task_columns_sql = ',\n\t'.join(task_tag_x_task_columns)
+    task_priority_columns_sql = ',\n\t'.join(task_priority_columns)
 
     # Полный SQL-скрипт (f-string делает код нагляднее)
     sql_script = f"""
@@ -63,6 +66,10 @@ CREATE TABLE IF NOT EXISTS task_tag (
 CREATE TABLE IF NOT EXISTS task_tag_x_task (
     {task_tag_x_task_columns_sql}
 );
+{task_priority_seq_sql}
+CREATE TABLE IF NOT EXISTS task_priority (
+    {task_priority_columns_sql}
+);
 """
     
     # remote = remote_files_handler.RemoteFilesHandler()
@@ -76,7 +83,7 @@ CREATE TABLE IF NOT EXISTS task_tag_x_task (
         if migrate:    
             new_cols = list(set(in_code_structure_tasks).difference(current_structure_tasks))
             print(f'new tasks cols: {new_cols}')
-            for col in tasks_columns:
+            for col in [c for c in tasks_columns if 'task_id' not in c]:
                 col = col.replace(' NOT NULL', '')
                 alt = f'ALTER TABLE tasks ADD COLUMN IF NOT EXISTS {col};'
                 print(alt)

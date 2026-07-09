@@ -9,7 +9,7 @@ import {
 } from 'react';
 
 import DayCard from './DayCard';
-import { Task, TaskTag } from '../types';
+import { Task, TaskTag, TaskPriority } from '../types';
 import { getDaysInfo, getLocalWeekends } from '../holidays';
 import './CalendarStrip.css';
 
@@ -45,6 +45,7 @@ interface Props {
   onToggleStatus: (taskId: number, newStatus: number) => void;
   taskTagsMap?: Map<number, TaskTag[]>;
   onRemoveTag?: (taskId: number, tagId: number) => void;
+  allPriorities?: TaskPriority[];
   onHolidaysLoadingChange?: (loading: boolean) => void; // callback для тоста
 }
 
@@ -63,8 +64,8 @@ const CalendarStrip = forwardRef<CalendarStripRef, Props>(({
   onToggleStatus,
   taskTagsMap,
   onRemoveTag,
+  allPriorities,
   onHolidaysLoadingChange,
-  // onAssignTag, allTags, onCreateTag – удалены, т.к. не используются
 }, ref) => {
   const [dates, setDates] = useState<Date[]>([]);
   const [loadedDateKeys, setLoadedDateKeys] = useState<Set<string>>(new Set());
@@ -410,6 +411,24 @@ const CalendarStrip = forwardRef<CalendarStripRef, Props>(({
 
   const taskMap = groupTasksByDate();
 
+  // Карта весов приоритетов для сортировки
+  const priorityWeightMap = new Map<number, number>();
+  if (allPriorities) {
+    for (const p of allPriorities) {
+      priorityWeightMap.set(p.priority_id, p.priority_sorting_weight);
+    }
+  }
+
+  // Сортировка задач внутри дня: по весу приоритета (ASC), затем по task_id (ASC)
+  const sortTasksByPriority = (dayTasks: any[]) => {
+    return [...dayTasks].sort((a, b) => {
+      const wA = a.task_priority_id != null ? (priorityWeightMap.get(a.task_priority_id) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+      const wB = b.task_priority_id != null ? (priorityWeightMap.get(b.task_priority_id) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+      if (wA !== wB) return wA - wB;
+      return (a.task_id ?? 0) - (b.task_id ?? 0);
+    });
+  };
+
   // =========================
   // EXPOSE METHODS
   // =========================
@@ -491,7 +510,7 @@ const CalendarStrip = forwardRef<CalendarStripRef, Props>(({
           </div>
           {dates.map((date) => {
             const dateStr = formatLocalDate(date);
-            const tasksForDay = [...(taskMap.get(dateStr) || [])];
+            const tasksForDay = sortTasksByPriority([...(taskMap.get(dateStr) || [])]);
             const isDayOff = daysOffMap.get(dateStr) || false;
             const holiday = isDayOff ? { date: dateStr, isDayOff: true } : null;
             return (
@@ -509,6 +528,7 @@ const CalendarStrip = forwardRef<CalendarStripRef, Props>(({
                 highlightedTaskId={highlightedTaskId}
                 taskTagsMap={taskTagsMap}
                 onRemoveTagFromTask={onRemoveTag}
+                allPriorities={allPriorities}
                 holiday={holiday}
               />
             );

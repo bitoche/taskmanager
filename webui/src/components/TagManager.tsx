@@ -73,6 +73,7 @@ const TagManager: React.FC<Props> = ({
     setUpdating(true);
     try {
       await onUpdateTag(editingTagId, text, editColor);
+      setEditingTagId(null);
     } catch (err) {
       console.error(err);
     } finally {
@@ -82,6 +83,7 @@ const TagManager: React.FC<Props> = ({
 
   const isEditing = (id: number) => editingTagId !== null && id === editingTagId;
   const isActive = (id: number) => activeFilterTagId === id;
+  const isDimmed = (id: number) => activeFilterTagId !== null && activeFilterTagId !== id;
 
   return (
     <div className="tag-manager">
@@ -93,6 +95,7 @@ const TagManager: React.FC<Props> = ({
           color="#64748b"
           text="Все задачи"
           active={activeFilterTagId === null}
+          dimmed={activeFilterTagId !== null}
           onClick={() => onFilterByTag(null)}
           disabled={!!editingTagId || creating}
         />
@@ -122,6 +125,7 @@ const TagManager: React.FC<Props> = ({
               color={tag.tag_color}
               text={tag.tag_text}
               active={isActive(tag.task_tag_id)}
+              dimmed={isDimmed(tag.task_tag_id)}
               onClick={() => onFilterByTag(tag.task_tag_id)}
               disabled={!!editingTagId || creating}
               onEdit={() => startEdit(tag)}
@@ -160,6 +164,7 @@ interface TagItemProps {
   color: string;
   text: string;
   active?: boolean;
+  dimmed?: boolean;
   onClick?: () => void;
   disabled?: boolean;
   onEdit?: () => void;
@@ -168,17 +173,18 @@ interface TagItemProps {
 }
 
 const TagItem: React.FC<TagItemProps> = ({
-  color, text, active, onClick, disabled, onEdit, onDelete, isAdd
+  color, text, active, dimmed, onClick, disabled, onEdit, onDelete, isAdd
 }) => {
   const cls = ['task-tag'];
   if (active && !isAdd) cls.push('task-tag-active');
+  if (dimmed && !isAdd) cls.push('task-tag-dimmed');
   if (disabled) cls.push('task-tag-disabled');
   if (isAdd) cls.push('task-tag-add');
 
   return (
     <div
       className={cls.join(' ')}
-      style={!isAdd && !disabled ? { backgroundColor: color } as React.CSSProperties : undefined}
+      style={!isAdd && !disabled && !dimmed ? { backgroundColor: color } as React.CSSProperties : undefined}
       onClick={!disabled && onClick ? onClick : undefined}
     >
       <span>{text}</span>

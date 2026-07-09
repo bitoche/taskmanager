@@ -1,8 +1,6 @@
 import pandas as pd
 from ...models import get_db
 from ...classes import Task, _df_to_list_of_obj, CreateTaskDTO, UpdateTaskDTO
-from .task_comment_repository import get_task_comments_by_task_id
-from .task_tag_repository import get_task_tags_by_task_id
 
 def get_all_tasks() -> pd.DataFrame:
     print('get all')
@@ -65,11 +63,11 @@ def update_task(upd_task_dto: UpdateTaskDTO):
         and not callable(k) 
         and k != 'task_id'
     }
-    # фильтруем None значения, кроме closed_dttm - его можно обнулять
+    # фильтруем None значения, кроме closed_dttm и task_priority_id - их можно обнулять
     task_d = {
         k:v 
         for k,v in all_fields.items()
-        if v is not None or k == 'closed_dttm'
+        if v is not None or k == 'closed_dttm' or k == 'task_priority_id'
     }
     assert len(task_d)>0, f'update must contain at least one attr: {upd_task_dto}'
     with get_db() as conn:

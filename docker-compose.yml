@@ -2,7 +2,7 @@ services:
   taskservice:
     build: ./taskservice
     container_name: taskservice
-    command: sh -c "python -u -m app.api"
+    command: sh -c "python -u -m app.main"
     ports:
       - "5000"
     volumes:

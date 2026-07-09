@@ -28,6 +28,7 @@ class Task:
     closed_dttm: DateTime = None
     created_at: DateTime = None
     task_status: int = None
+    task_priority_id: int = None
     _nullables: ClassVar[dict] = {
         'title': 'NOT NULL',
         'created_at': 'NOT NULL'
@@ -50,6 +51,7 @@ class CreateTaskDTO(BaseModel):
     link_to_taskmanager: Optional[str] = None
     due_date: str
     task_status: Optional[int] = None
+    task_priority_id: Optional[int] = None
 
 class UpdateTaskDTO(BaseModel):
     task_id: int
@@ -59,6 +61,7 @@ class UpdateTaskDTO(BaseModel):
     due_date: str = None
     closed_dttm: Optional[str] = None
     task_status: Optional[int] = None
+    task_priority_id: Optional[int] = None
 
 @dataclass
 class TaskStatus:
@@ -119,6 +122,7 @@ class TaskTag:
 
 @dataclass
 class TaskTagXTask:
+    """Класс-связь задач и тэгов"""
     task_tag_id: int = None
     task_id: int = None
     _nullables: ClassVar[dict] = {}
@@ -136,6 +140,35 @@ class UpdateTaskTagDTO(BaseModel):
     task_tag_id: int
     tag_color: Optional[str]
     tag_text: Optional[str]
+
+@dataclass
+class TaskPriority:
+    """Приоритет задачи"""
+    priority_id: int = None
+    priority_color: str = None
+    priority_name: str = None
+    priority_sorting_weight: int = None
+    _nullables: ClassVar[dict] = {
+        'priority_color': 'NOT NULL',
+        'priority_name': 'NOT NULL',
+        'priority_sorting_weight': 'NOT NULL'
+    }
+    _defaults: ClassVar[dict] = {
+        'priority_id': "nextval('priority_id_sequence')"
+    }
+    _sequences: ClassVar[list] = [
+        'priority_id_sequence START 1'
+    ]
+class CreatePriorityDTO(BaseModel):
+    priority_color: str
+    priority_name: str
+    priority_sorting_weight: int
+class UpdatePriorityDTO(BaseModel):
+    priority_id: int
+    priority_color: Optional[str]
+    priority_name: Optional[str]
+    priority_sorting_weight: Optional[int]
+
 
 def convert_class_to_sql_type(cls: any):
     type_map = {
