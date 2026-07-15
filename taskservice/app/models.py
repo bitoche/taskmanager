@@ -79,17 +79,17 @@ CREATE TABLE IF NOT EXISTS task_priority (
     with get_db() as conn:
         current_structure_tasks = conn.sql(f'select * from tasks limit 0;').df().columns.to_list()
         in_code_structure_tasks = conn.sql(f'create temp table temp_tasks_curr ({tasks_columns_sql}); select * from temp_tasks_curr limit 0;').df().columns.to_list()
-        migrate = set(current_structure_tasks).issubset(set(in_code_structure_tasks))
-        if migrate:    
-            new_cols = list(set(in_code_structure_tasks).difference(current_structure_tasks))
-            print(f'new tasks cols: {new_cols}')
-            for col in [c for c in tasks_columns if 'task_id' not in c]:
-                col = col.replace(' NOT NULL', '')
-                alt = f'ALTER TABLE tasks ADD COLUMN IF NOT EXISTS {col};'
-                print(alt)
-                conn.execute(alt)
-            print(f"new struct: {conn.sql(f'select * from tasks limit 0;').df().columns.to_list()}")
-            # print(f"status update on remote: {remote.upload_file()}")
+        # migrate = set(current_structure_tasks).issubset(set(in_code_structure_tasks))
+        # if migrate:    
+        #     new_cols = list(set(in_code_structure_tasks).difference(current_structure_tasks))
+        #     print(f'new tasks cols: {new_cols}')
+        #     for col in [c for c in tasks_columns if 'task_id' not in c]:
+        #         col = col.replace(' NOT NULL', '')
+        #         alt = f'ALTER TABLE tasks ADD COLUMN IF NOT EXISTS {col};'
+        #         print(alt)
+        #         conn.execute(alt)
+        #     print(f"new struct: {conn.sql(f'select * from tasks limit 0;').df().columns.to_list()}")
+        #     # print(f"status update on remote: {remote.upload_file()}")
         
     
     
