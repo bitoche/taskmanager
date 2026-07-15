@@ -1,63 +1,26 @@
 import React, { useState, useRef } from 'react';
 import { Bold, Italic, List, ListOrdered, Link as LinkIcon, Code, Quote, Edit2, Eye } from 'lucide-react';
+import { marked } from 'marked';
 import './MarkdownEditor.css';
 
-// Простой Markdown рендерер
+// Настраиваем marked: gfm, авто-ссылки в новом окне
+marked.setOptions({
+  gfm: true,
+  breaks: false,
+});
+
+// Все ссылки открываются в новом окне
+const renderer = new marked.Renderer();
+renderer.link = ({ href, title, text }) => {
+  const sanitizedTitle = title ? ` title="${title}"` : '';
+  return `<a href="${href}" target="_blank" rel="noopener noreferrer"${sanitizedTitle}>${text}</a>\n`;
+};
+marked.setOptions({ renderer });
+
+// Markdown рендерер на базе marked
 export const renderMarkdown = (text: string): string => {
   if (!text) return '';
-  
-  let html = text
-    // Escape HTML
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    
-    // Кодовые блоки
-    .replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code class="markdown-code-block">$2</code></pre>')
-    
-    // Инлайновый код
-    .replace(/`([^`]+)`/g, '<code class="markdown-inline-code">$1</code>')
-    
-    // Заголовки
-    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-    
-    // Жирный и курсив
-    .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/___(.+?)___/g, '<strong><em>$1</em></strong>')
-    .replace(/__(.+?)__/g, '<strong>$1</strong>')
-    .replace(/_(.+?)_/g, '<em>$1</em>')
-    
-    // Цитаты
-    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
-    
-    // Списки с маркерами
-    .replace(/^[*-] (.+)$/gm, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
-    
-    // Нумерованные списки
-    .replace(/^\d+\. (.+)$/gm, '<li class="ordered-list-item">$1</li>')
-    .replace(/(<li class="ordered-list-item">.*<\/li>\n?)+/g, '<ol>$&</ol>')
-    
-    // Ссылки
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-    
-    // Разделители
-    .replace(/^---$/gm, '<hr/>')
-    
-    // Переносы строк
-    .replace(/\n\n/g, '</p><p>')
-    .replace(/\n/g, '<br/>');
-  
-  // Обертка в параграфы, если нет заголовков/списков
-  if (!html.startsWith('<h') && !html.startsWith('<ul') && !html.startsWith('<ol') && !html.startsWith('<pre')) {
-    html = '<p>' + html + '</p>';
-  }
-  
-  return html;
+  return marked.parse(text, { async: false }) as string;
 };
 
 interface MarkdownEditorProps {
