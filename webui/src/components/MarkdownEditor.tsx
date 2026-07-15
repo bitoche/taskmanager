@@ -5,58 +5,100 @@ import './MarkdownEditor.css';
 // Простой Markdown рендерер
 export const renderMarkdown = (text: string): string => {
   if (!text) return '';
-  
-  let html = text
-    // Escape HTML
+
+  const links: { text: string; url: string }[] = [];
+  const codeBlocks: string[] = [];
+  const codeInline: string[] = [];
+
+  // Шаг 1: Извлекаем ссылки ДО обработки жирного/курсива, чтобы содержимое URL не ломалось
+  let processed = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, linkText, url) => {
+    const idx = links.length;
+    links.push({ text: linkText, url });
+    return `%%LINK${idx}%%`;
+  });
+
+  // Шаг 2: Извлекаем кодовые блоки
+  processed = processed.replace(/```(\w+)?\n([\s\S]*?)```/g, (_, _lang, code) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(`<pre><code class="markdown-code-block">${code}</code></pre>`);
+    return `%%CODEBLOCK${idx}%%`;
+  });
+
+  // Шаг 3: Извлекаем инлайн-код
+  processed = processed.replace(/`([^`]+)`/g, (_, code) => {
+    const idx = codeInline.length;
+    codeInline.push(`<code class="markdown-inline-code">${code}</code>`);
+    return `%%INLINECODE${idx}%%`;
+  });
+
+  // Шаг 4: Экранируем HTML (для текста вне кодовых блоков и ссылок)
+  processed = processed
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    
-    // Кодовые блоки
-    .replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code class="markdown-code-block">$2</code></pre>')
-    
-    // Инлайновый код
-    .replace(/`([^`]+)`/g, '<code class="markdown-inline-code">$1</code>')
-    
-    // Заголовки
+    .replace(/>/g, '&gt;');
+
+  // Шаг 5: Заголовки
+  processed = processed
     .replace(/^### (.+)$/gm, '<h3>$1</h3>')
     .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-    
-    // Жирный и курсив
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>');
+
+  // Шаг 6: Жирный и курсив
+  processed = processed
     .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/___(.+?)___/g, '<strong><em>$1</em></strong>')
     .replace(/__(.+?)__/g, '<strong>$1</strong>')
-    .replace(/_(.+?)_/g, '<em>$1</em>')
-    
-    // Цитаты
-    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
-    
-    // Списки с маркерами
+    .replace(/_(.+?)_/g, '<em>$1</em>');
+
+  // Шаг 7: Цитаты
+  processed = processed.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
+
+  // Шаг 8: Списки с маркерами
+  processed = processed
     .replace(/^[*-] (.+)$/gm, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
-    
-    // Нумерованные списки
+    .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+
+  // Шаг 9: Нумерованные списки
+  processed = processed
     .replace(/^\d+\. (.+)$/gm, '<li class="ordered-list-item">$1</li>')
-    .replace(/(<li class="ordered-list-item">.*<\/li>\n?)+/g, '<ol>$&</ol>')
-    
-    // Ссылки
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-    
-    // Разделители
-    .replace(/^---$/gm, '<hr/>')
-    
-    // Переносы строк
+    .replace(/(<li class="ordered-list-item">.*<\/li>\n?)+/g, '<ol>$&</ol>');
+
+  // Шаг 10: Разделители
+  processed = processed.replace(/^---$/gm, '<hr/>');
+
+  // Шаг 11: Переносы строк
+  processed = processed
     .replace(/\n\n/g, '</p><p>')
     .replace(/\n/g, '<br/>');
-  
-  // Обертка в параграфы, если нет заголовков/списков
+
+  // Шаг 12: Восстанавливаем кодовые блоки и инлайн-код
+  let html = processed;
+  codeBlocks.forEach((block, idx) => {
+    html = html.replace(`%%CODEBLOCK${idx}%%`, block);
+  });
+  codeInline.forEach((inline, idx) => {
+    html = html.replace(`%%INLINECODE${idx}%%`, inline);
+  });
+
+  // Шаг 13: Восстанавливаем ссылки (текст и URL уже не обрабатываются)
+  links.forEach((link, idx) => {
+    const escapedUrl = link.url
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    html = html.replace(
+      `%%LINK${idx}%%`,
+      `<a href="${escapedUrl}" target="_blank" rel="noopener noreferrer">${link.text}</a>`
+    );
+  });
+
+  // Обертка в параграфы
   if (!html.startsWith('<h') && !html.startsWith('<ul') && !html.startsWith('<ol') && !html.startsWith('<pre')) {
     html = '<p>' + html + '</p>';
   }
-  
+
   return html;
 };
 
