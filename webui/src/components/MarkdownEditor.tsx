@@ -1,105 +1,26 @@
 import React, { useState, useRef } from 'react';
 import { Bold, Italic, List, ListOrdered, Link as LinkIcon, Code, Quote, Edit2, Eye } from 'lucide-react';
+import { marked } from 'marked';
 import './MarkdownEditor.css';
 
-// Простой Markdown рендерер
+// Настраиваем marked: gfm, авто-ссылки в новом окне
+marked.setOptions({
+  gfm: true,
+  breaks: false,
+});
+
+// Все ссылки открываются в новом окне
+const renderer = new marked.Renderer();
+renderer.link = ({ href, title, text }) => {
+  const sanitizedTitle = title ? ` title="${title}"` : '';
+  return `<a href="${href}" target="_blank" rel="noopener noreferrer"${sanitizedTitle}>${text}</a>\n`;
+};
+marked.setOptions({ renderer });
+
+// Markdown рендерер на базе marked
 export const renderMarkdown = (text: string): string => {
   if (!text) return '';
-
-  const links: { text: string; url: string }[] = [];
-  const codeBlocks: string[] = [];
-  const codeInline: string[] = [];
-
-  // Шаг 1: Извлекаем ссылки ДО обработки жирного/курсива, чтобы содержимое URL не ломалось
-  let processed = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, linkText, url) => {
-    const idx = links.length;
-    links.push({ text: linkText, url });
-    return `%%LINK${idx}%%`;
-  });
-
-  // Шаг 2: Извлекаем кодовые блоки
-  processed = processed.replace(/```(\w+)?\n([\s\S]*?)```/g, (_, _lang, code) => {
-    const idx = codeBlocks.length;
-    codeBlocks.push(`<pre><code class="markdown-code-block">${code}</code></pre>`);
-    return `%%CODEBLOCK${idx}%%`;
-  });
-
-  // Шаг 3: Извлекаем инлайн-код
-  processed = processed.replace(/`([^`]+)`/g, (_, code) => {
-    const idx = codeInline.length;
-    codeInline.push(`<code class="markdown-inline-code">${code}</code>`);
-    return `%%INLINECODE${idx}%%`;
-  });
-
-  // Шаг 4: Экранируем HTML (для текста вне кодовых блоков и ссылок)
-  processed = processed
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-
-  // Шаг 5: Заголовки
-  processed = processed
-    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-    .replace(/^# (.+)$/gm, '<h1>$1</h1>');
-
-  // Шаг 6: Жирный и курсив
-  processed = processed
-    .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/___(.+?)___/g, '<strong><em>$1</em></strong>')
-    .replace(/__(.+?)__/g, '<strong>$1</strong>')
-    .replace(/_(.+?)_/g, '<em>$1</em>');
-
-  // Шаг 7: Цитаты
-  processed = processed.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
-
-  // Шаг 8: Списки с маркерами
-  processed = processed
-    .replace(/^[*-] (.+)$/gm, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
-
-  // Шаг 9: Нумерованные списки
-  processed = processed
-    .replace(/^\d+\. (.+)$/gm, '<li class="ordered-list-item">$1</li>')
-    .replace(/(<li class="ordered-list-item">.*<\/li>\n?)+/g, '<ol>$&</ol>');
-
-  // Шаг 10: Разделители
-  processed = processed.replace(/^---$/gm, '<hr/>');
-
-  // Шаг 11: Переносы строк
-  processed = processed
-    .replace(/\n\n/g, '</p><p>')
-    .replace(/\n/g, '<br/>');
-
-  // Шаг 12: Восстанавливаем кодовые блоки и инлайн-код
-  let html = processed;
-  codeBlocks.forEach((block, idx) => {
-    html = html.replace(`%%CODEBLOCK${idx}%%`, block);
-  });
-  codeInline.forEach((inline, idx) => {
-    html = html.replace(`%%INLINECODE${idx}%%`, inline);
-  });
-
-  // Шаг 13: Восстанавливаем ссылки (текст и URL уже не обрабатываются)
-  links.forEach((link, idx) => {
-    const escapedUrl = link.url
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-    html = html.replace(
-      `%%LINK${idx}%%`,
-      `<a href="${escapedUrl}" target="_blank" rel="noopener noreferrer">${link.text}</a>`
-    );
-  });
-
-  // Обертка в параграфы
-  if (!html.startsWith('<h') && !html.startsWith('<ul') && !html.startsWith('<ol') && !html.startsWith('<pre')) {
-    html = '<p>' + html + '</p>';
-  }
-
-  return html;
+  return marked.parse(text, { async: false }) as string;
 };
 
 interface MarkdownEditorProps {
